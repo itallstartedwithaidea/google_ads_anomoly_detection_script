@@ -663,7 +663,7 @@ function detectKeywordAnomalies(spreadsheet, THRESHOLDS, startTime, exclusions) 
               "FROM KEYWORDS_PERFORMANCE_REPORT " +
               "WHERE Status = ENABLED " +
               "AND FirstPageCpc > 0 " +
-              "DURING LAST_" + THRESHOLDS.LOOKBACK_DAYS + "_DAYS";
+              "DURING " + lastDays(THRESHOLDS.LOOKBACK_DAYS).from + "," + lastDays(THRESHOLDS.LOOKBACK_DAYS).to;
 
   try {
     var report = AdsApp.report(query);
@@ -733,7 +733,7 @@ function detectImpressionShareAnomalies(spreadsheet, THRESHOLDS, startTime, excl
   var query = "SELECT CampaignName, SearchImpressionShare " +
               "FROM CAMPAIGN_PERFORMANCE_REPORT " +
               "WHERE CampaignStatus = ENABLED " +
-              "DURING LAST_" + THRESHOLDS.LOOKBACK_DAYS + "_DAYS";
+              "DURING " + lastDays(THRESHOLDS.LOOKBACK_DAYS).from + "," + lastDays(THRESHOLDS.LOOKBACK_DAYS).to;
 
   try {
     var report = AdsApp.report(query);
@@ -784,7 +784,7 @@ function detectQualityScoreAnomalies(spreadsheet, THRESHOLDS, startTime, exclusi
               "FROM KEYWORDS_PERFORMANCE_REPORT " +
               "WHERE Status = ENABLED " +
               "AND QualityScore < " + THRESHOLDS.LOW_QUALITY_SCORE + " " +
-              "DURING LAST_" + THRESHOLDS.LOOKBACK_DAYS + "_DAYS";
+              "DURING " + lastDays(THRESHOLDS.LOOKBACK_DAYS).from + "," + lastDays(THRESHOLDS.LOOKBACK_DAYS).to;
 
   try {
     var report = AdsApp.report(query);
@@ -835,7 +835,7 @@ function detectDevicePerformanceAnomalies(spreadsheet, THRESHOLDS, startTime, ex
   var query = "SELECT CampaignName, Device, Conversions, ConversionRate " +
               "FROM CAMPAIGN_PERFORMANCE_REPORT " +
               "WHERE CampaignStatus = ENABLED " +
-              "DURING LAST_" + THRESHOLDS.LOOKBACK_DAYS + "_DAYS";
+              "DURING " + lastDays(THRESHOLDS.LOOKBACK_DAYS).from + "," + lastDays(THRESHOLDS.LOOKBACK_DAYS).to;
 
   try {
     var report = AdsApp.report(query);
@@ -895,7 +895,7 @@ function detectAdStatusAnomalies(spreadsheet, THRESHOLDS, startTime, exclusions)
   var query = "SELECT CampaignName, AdGroupName, Id, Status, AdType, CreativeFinalUrls " +
               "FROM AD_PERFORMANCE_REPORT " +
               "WHERE Status != 'ENABLED' " +
-              "DURING LAST_" + THRESHOLDS.LOOKBACK_DAYS + "_DAYS";
+              "DURING " + lastDays(THRESHOLDS.LOOKBACK_DAYS).from + "," + lastDays(THRESHOLDS.LOOKBACK_DAYS).to;
 
   try {
     var report = AdsApp.report(query);
@@ -1121,4 +1121,17 @@ function getHistoricalData(spreadsheet, metric, days) {
   
   var data = historySheet.getRange(2, colIndex + 1, historySheet.getLastRow() - 1, 1).getValues();
   return data.slice(-days).map(row => row[0]).filter(val => val !== '');
+}
+
+/**
+ * Dates for the last N full days, ending yesterday, in the account's time zone.
+ * Google Ads only has named ranges for a few lengths (7, 14, 30), so explicit
+ * dates are used instead. They work for any number of days.
+ */
+function lastDays(days) {
+  var timeZone = AdsApp.currentAccount().getTimeZone();
+  var format = function (daysAgo) {
+    return Utilities.formatDate(new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000), timeZone, 'yyyyMMdd');
+  };
+  return { from: format(days), to: format(1) };
 }
